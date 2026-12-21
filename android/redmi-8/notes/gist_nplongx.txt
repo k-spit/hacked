@@ -1,0 +1,220 @@
+# Redmi Note 8 (ginkgo) — Boot Partition Recovery Log
+
+Date: 2026-10-05
+Device: Xiaomi Redmi Note 8 / ginkgo / SM6125 (Snapdragon 665), EEA
+Recovery scope: **boot partition only**. No full-ROM restore.
+
+## Final result
+
+The phone was recovered from a boot loop by restoring the known-good stock `boot` image through Qualcomm EDL/Firehose.
+
+- Stock image: `/home/long/android-ginkgo-backup/boot-stock.img`
+- Stock boot SHA256: `ded89fdadda65b63e744bc805a25c63d1d2cadc205b0ed8b68055e4df22a04be`
+- Boot partition: `mmcblk0p72`
+- Physical partition: eMMC user area (`physical_partition_number=0`)
+- Start sector: `983040`
+- Number of sectors: `131072`
+- Sector size: `512`
+- Size: `67,108,864` bytes (64 MiB)
+- Read-back SHA256 after recovery: `ded89fdadda65b63e744bc805a25c63d1d2cadc205b0ed8b68055e4df22a04be`
+- `cmp` verification: `VERIFY_OK`
+
+Only `boot` was written. `bootbak`, `dtbo`, `vbmeta`, userdata and the rest of the ROM were not written.
+
+## Initial state
+
+The phone had previously been rooted and was running a stock 4.14.357 OpenELA-based kernel. A custom KernelSU kernel was tested/flashed and caused a boot loop. Hardware Volume Up/Down keys were broken, so ordinary hardware-key fastboot recovery was not reliable.
+
+Known stock backups were preserved and never overwritten:
+
+- `boot-stock.img`
+  - SHA256: `ded89fdadda65b63e744bc805a25c63d1d2cadc205b0ed8b68055e4df22a04be`
+- `bootbak-stock.img`
+  - SHA256: `ff2a06b7e4678d8c99085c5d6afdf9e72178a10b3bbe252e4b991dc2ee533c09`
+
+## Kernel investigation
+
+The custom kernel source was:
+
+`https://github.com/fnxln/kernel_xiaomi_ginkgo_ksu`
+
+Branch: `ginkgo-susfs`.
+
+The tree is based on 4.14.356 OpenELA and integrates KernelSU-Next/SUSFS.
+
+Compatibility fixes were required for this old kernel tree:
+
+- `drivers/input/fingerprint/fpc1020/fpc1020_tee.c`
+  - added `linux/seq_file.h`
+  - added `linux/pinctrl/consumer.h`
+  - added a no-op `dsi_bridge_interface_enable`
+- `drivers/input/fingerprint/gf3208/gf_spi.c`
+  - added `linux/seq_file.h`
+  - same no-op `dsi_bridge_interface_enable`
+- `drivers/mmc/core/ring_buffer.c`
+  - added `linux/seq_file.h`
+- `drivers/input/touchscreen/nt36xxx_spi_c3j/nt36xxx.h`
+  - removed the local `_MSM_DRM_NOTIFY_H_` define
+
+A KernelSU build was successfully produced with Clang/LLVM, but the first size-optimized candidate did not provide sufficient runtime proof.
+
+A later `357c` candidate enabled additional namespace/cgroup/BPF/BTF support:
+
+- `CONFIG_CGROUP_PIDS=y`
+- `CONFIG_CGROUP_DEVICE=y`
+- `CONFIG_USER_NS=y`
+- `CONFIG_PID_NS=y`
+- `CONFIG_BPF=y`
+- `CONFIG_BPF_SYSCALL=y`
+- `CONFIG_DEBUG_INFO_BTF=y`
+- `CONFIG_KSU=y`
+- `CONFIG_KSU_MANUAL_HOOK=y`
+
+Kernel image SHA256:
+
+`499fbcd0ba7e64062b40922c9c96182d24ea9bdef1e85066740bf8fae0f1a7cd`
+
+The resulting boot image was flashed to `boot` and caused the boot loop that triggered this recovery procedure.
+
+## Stock boot image structure
+
+The stock image is an Android legacy boot header v2 image, page size 4096.
+
+Important values found in the stock image:
+
+- Header magic: `ANDROID!`
+- Header version: `2`
+- Page size: `4096`
+- Kernel size: `19471393` bytes
+- Ramdisk size: `1511508` bytes
+- DTB size: `285805` bytes
+- DTB address: `0x1f00000`
+- Stock ramdisk SHA256: `2a3db9a4b5d51c742caca717a5692ce4cdb244102e48182fadb876e74cb13ca9`
+- Stock DTB SHA256: `5b23385cba575c48a41c332d100557b3d62e29a604bed3619fb03aadd89effa2`
+
+The AVB footer/tail was preserved during boot-image experiments. The final recovery did not need to reconstruct the image; the known-good stock `boot-stock.img` was written directly.
+
+## Entering Qualcomm EDL
+
+Because the device could not reliably use hardware-key fastboot, the phone was opened and placed into Qualcomm EDL.
+
+USB identification:
+
+`05c6:9008 Qualcomm, Inc. Gobi Wireless Modem (QDL mode)`
+
+A key host-side problem was found: `ModemManager` was holding the EDL USB interface. Stopping it fixed USB claiming:
+
+```bash
+sudo systemctl stop ModemManager
+```
+
+After that, the host could claim the EDL interface.
+
+## Firehose programmer
+
+Programmer used:
+
+`/home/long/.tmp-firehose/ginkgo_willow_noauth_ddr.elf`
+
+SHA256:
+
+`17741425698012d34f9ade8f9c31ea4d83660bfbaf7554bd8a49dc8e7c53e42d`
+
+The first EDL attempts appeared stuck because Sahara did not answer normally. Later, the device was found to already be in Firehose mode, allowing QDL to skip Sahara and communicate directly with the programmer.
+
+Firehose reported a maximum payload of 16384 bytes, so QDL automatically reconfigured from 1 MiB to 16384 bytes.
+
+## QDL
+
+QDL version used: `v2.8`.
+
+Binary location:
+
+`/home/long/qdl-bin/qdl-binary-ubuntu-24-x64/qdl`
+
+The programmer was invoked with:
+
+```bash
+qdl --storage emmc \
+  --include /home/long/.tmp-firehose \
+  /home/long/.tmp-firehose/ginkgo_willow_noauth_ddr.elf ...
+```
+
+The first GPT read succeeded after Firehose became responsive. The partition layout confirmed that `boot` is partition 72 and occupies:
+
+```text
+LBA start: 983040
+LBA end:   1114111
+sectors:   131072
+size:      64 MiB
+```
+
+`bootbak` is partition 73. It was deliberately left untouched.
+
+## Actual recovery write
+
+The stock boot image was written directly to the confirmed `boot` LBA range:
+
+```bash
+./qdl --debug --storage emmc \
+  --include /home/long/.tmp-firehose \
+  -R /home/long/.tmp-firehose/ginkgo_willow_noauth_ddr.elf \
+  write 0/983040+131072 \
+  /home/long/android-ginkgo-backup/boot-stock.img
+```
+
+QDL reported:
+
+```text
+flashed "/home/long/android-ginkgo-backup/boot-stock.img" successfully
+```
+
+The device remained in EDL while verification was performed.
+
+## Read-back verification
+
+The entire 64 MiB `boot` range was read back:
+
+```bash
+./qdl --debug --storage emmc \
+  --include /home/long/.tmp-firehose \
+  /home/long/.tmp-firehose/ginkgo_willow_noauth_ddr.elf \
+  read 0/983040+131072 \
+  /home/long/edl-recovery/boot-after.img
+```
+
+SHA256 comparison:
+
+```text
+ ded89fdadda65b63e744bc805a25c63d1d2cadc205b0ed8b68055e4df22a04be  boot-after.img
+ ded89fdadda65b63e744bc805a25c63d1d2cadc205b0ed8b68055e4df22a04be  boot-stock.img
+```
+
+Binary comparison returned:
+
+```text
+VERIFY_OK
+```
+
+This proves the complete 64 MiB `boot` partition was restored byte-for-byte to the known-good stock image.
+
+## Important lessons / recovery notes
+
+1. `05c6:9008` only proves USB EDL enumeration. It does not necessarily mean Sahara is responding.
+2. `ModemManager` can claim the Qualcomm EDL interface on Linux; stop it before troubleshooting QDL.
+3. This Ginkgo Firehose programmer reports a maximum payload of 16384 bytes. QDL handles the downgrade automatically.
+4. Do not infer partition offsets from partition numbers alone. Confirm the GPT before raw LBA writes.
+5. For this device, `boot` is exactly 64 MiB and starts at LBA 983040.
+6. When the objective is to recover only `boot`, do not unnecessarily flash `bootbak`, `dtbo`, `vbmeta`, or the full ROM.
+7. Preserve known-good stock images and verify their SHA256 before using them.
+8. After a raw partition write, read the entire partition back and compare SHA256/bytes before rebooting.
+9. Broken Volume Up/Down keys make EDL/USB recovery particularly valuable on this device.
+
+## Final state at end of recovery
+
+- `boot`: restored to stock, byte-for-byte verified.
+- `bootbak`: untouched.
+- `dtbo`: untouched.
+- `vbmeta`: untouched.
+- userdata: untouched.
+- Device: still in Qualcomm EDL 9008 at the moment the recovery was verified.

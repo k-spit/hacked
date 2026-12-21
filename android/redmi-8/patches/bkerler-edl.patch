@@ -1,0 +1,58 @@
+diff --git a/edl.py b/edl.py
+index e4679d0..a09ca0a 100755
+--- a/edl.py
++++ b/edl.py
+@@ -265,7 +265,7 @@ class main(metaclass=LogBase):
+                     sys.stdout.write('\n')
+                     loop = 6
+                 loop += 1
+-                time.sleep(1)
++                time.sleep(0.02)
+                 sys.stdout.flush()
+             else:
+                 self.info("Device detected :)")
+diff --git a/edlclient/Library/Connection/seriallib.py b/edlclient/Library/Connection/seriallib.py
+index ad7adc0..79a4f45 100755
+--- a/edlclient/Library/Connection/seriallib.py
++++ b/edlclient/Library/Connection/seriallib.py
+@@ -6,6 +6,7 @@
+ # !!!!! If you use this code in commercial products, your product is automatically
+ # GPLv3 and has to be open sourced under GPLv3 as well. !!!!!
+ import sys
++from types import ModuleType
+ 
+ termios: ModuleType | None = None
+ if not sys.platform.startswith('win32'):
+diff --git a/edlclient/Library/firehose.py b/edlclient/Library/firehose.py
+index 755c78a..4b93e4d 100755
+--- a/edlclient/Library/firehose.py
++++ b/edlclient/Library/firehose.py
+@@ -834,7 +834,9 @@ class firehose(metaclass=LogBase):
+ 
+         progbar = progress(self.cfg.SECTOR_SIZE_IN_BYTES)
+         rsp = self.xmlsend(data, self.skipresponse)
+-        if "value" in rsp.data and rsp.data["value"] == "NAK":
++        # xmlsend returns data as raw bytes on ACK, but as a dict on NAK/error,
++        # so only probe for NAK when data is a parsed dict.
++        if isinstance(rsp.data, dict) and rsp.data.get("value") == "NAK":
+             return rsp
+         self.cdc.xmlread = False
+         resData = bytearray()
+@@ -1777,7 +1779,7 @@ class firehose(metaclass=LogBase):
+                         f"SizeInBytes=\"{str(maxsize)}\" value64=\"{content}\" /></data>\n"
+                 self.cdc.write(xdata[:self.cfg.MaxXMLSizeInBytes])
+                 addrinfo = self.cdc.read(timeout=None)
+-                if (b'<response' in addrinfo and 'NAK' in addrinfo) or b"Invalid parameters" in addrinfo:
++                if (b'<response' in addrinfo and b'NAK' in addrinfo) or b"Invalid parameters" in addrinfo:
+                     self.error(f"Error:{addrinfo}")
+                     return False
+             if b"address" in addrinfo and b"can\'t" in addrinfo:
+@@ -1841,7 +1843,7 @@ class firehose(metaclass=LogBase):
+                    f"SizeInBytes=\"{hex(SizeInBytes)}\" /></data>"
+             self.cdc.write(data[:self.cfg.MaxXMLSizeInBytes])
+             addrinfo = self.cdc.read(timeout=None)
+-            if (b'<response' in addrinfo and 'NAK' in addrinfo) or b"Invalid parameters" in addrinfo:
++            if (b'<response' in addrinfo and b'NAK' in addrinfo) or b"Invalid parameters" in addrinfo:
+                 self.error(f"Error:{addrinfo}")
+                 return False
+         if b"address" in addrinfo and b"can\'t" in addrinfo:

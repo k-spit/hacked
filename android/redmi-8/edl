@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# EDL wrapper for Redmi Note 8 (ginkgo / SM6125)
+# Uses bkerler/edl from ./tools/edl + its venv (tools/edl-venv), with the
+# official signed firehose programmer from the V12.0.6.0 fastboot ROM.
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+LOADER="$HERE/ginkgo_global_images_V12.0.6.0.QCOMIXM_20210724.0000.00_10.0_global/images/prog_emmc_firehose_Sm6125_ddr.elf"
+exec "$HERE/tools/edl-venv/bin/python" "$HERE/tools/edl/edl.py" --loader="$LOADER" "$@"
