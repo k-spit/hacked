@@ -26,7 +26,9 @@ The phone fell briefly into water years ago and would not power on, charge visib
    - Writing `boot-recovery` into `misc`, holding Power (single early XBL/PMIC vibration), and running a 25 s live `dmesg` watch on `Vol Down + Power` produced **zero USB events** (no Fastboot `18d1:d00d`, no Recovery, no MIUI).
    - Dumping `/cache` (`ext4`) confirmed it was last mounted in **October 2019** (`V10.3.5.0 → V10.3.6.0.PEKMIXM` OTA) — Linux/Recovery never booted after the early vibration, and `boot-recovery` was never cleared from `misc` (restored back to clean `misc_orig.bin`).
 
-**Verdict:** Not economically worth ordering a ~24 € replacement display, because a display alone will not make the mainboard finish booting (likely hidden corrosion/fault on the underside of the mainboard or under the EMI shields around `PM660`/`PM660L`/RAM). Store with `BN48` and display ribbon disconnected. Only worthwhile further attempt is a 0 € inspection + 99% IPA scrub of the mainboard underside / EMI-shielded PMIC area.
+**Verdict:** Not economically worth ordering a ~24 € replacement display, because a display alone will not make the mainboard finish booting.
+- **Physical underside inspection:** Removed the mainboard and inspected both sides plus the display FPC connector — all visible components, gold pins, and the top-right LDI sticker were spotless, and the EMI shields (including the large L-shaped CPU/RAM/PMIC shield) are soldered one-piece cans requiring hot-air micro-soldering rework.
+- **Sanitization before storage/recycling:** Wiped `userdata` (23 GB + FDE crypto footer), `cache` (256 MB), `frp` (512 KB), `keystore` (512 KB), and `misc` (4 MB) over EDL 9008 and verified zero readback on all wiped partitions. Store with `BN48` and display ribbon disconnected.
 
 ## Board Reference (EDL 9008 Testpoints & `VBAT` Measurement)
 
