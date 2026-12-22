@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# EDL wrapper for Redmi Note 6 Pro (tulip / M1806E7TG / SDM636)
+# Reuses bkerler/edl + venv from ../redmi-8/tools/ with the SDM636 no-auth loader.
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")" && pwd)"
+REDMI8_TOOLS="$HERE/../redmi-8/tools"
+LOADER="$HERE/loaders/tulip_noauth.elf"
+if [[ ! -f "$LOADER" ]]; then
+  echo "Missing firehose loader: $LOADER" >&2
+  echo "See $HERE/README.md for the download command." >&2
+  exit 1
+fi
+exec "$REDMI8_TOOLS/edl-venv/bin/python" "$REDMI8_TOOLS/edl/edl.py" --loader="$LOADER" "$@"

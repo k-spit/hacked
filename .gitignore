@@ -1,9 +1,12 @@
 # Private device-unique backups and state (IMEI, modem calibration, serial)
 android/redmi-8/backup-efs/
 android/redmi-8/edl_config.json
+android/redmi-note-6-pro/backup-efs/
+android/redmi-note-6-pro/edl_config.json
 
-# Extracted stock Xiaomi ROM (7.6 GB; exceeds GitHub file-size limits)
+# Extracted stock Xiaomi ROM (7.6 GB; exceeds GitHub file-size limits) & downloaded loaders
 android/redmi-8/ginkgo_global_images_*/
+android/redmi-note-6-pro/loaders/
 
 # Local virtualenvs and upstream third-party tool clones (see README to set up)
 android/redmi-8/tools/

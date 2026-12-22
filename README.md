@@ -1,25 +1,30 @@
 # hacked — phone rescue lab
 
-Working notes, scripts, and reference artifacts from unbricking/unlocking two phones:
-**Xiaomi Redmi Note 8 (ginkgo)** and **Doogee X5 (MT6580)**.
+Working notes, scripts, and reference artifacts from unbricking/unlocking three phones:
+**Xiaomi Redmi Note 8 (ginkgo)**, **Xiaomi Redmi Note 6 Pro (tulip)**, and **Doogee X5 (MT6580)**.
 
 ## Layout
 
 ```
 android/
-├── redmi-8/          Redmi Note 8 (ginkgo) — EDL wrapper, diagnostic GUIs,
-│   │                 patches, photos, schematics, and research notes
-│   ├── edl           wrapper script — the one command to run from this dir
-│   ├── edl_gui.py    desktop Tkinter GUI for read-only EDL diagnostics
-│   ├── edl_web.py    local web UI (http://127.0.0.1:18765) for the same flow
-│   ├── patches/      local Python 3 / polling fixes for bkerler/edl
-│   ├── photos/       board / testpoint / pinout evidence photos
-│   ├── notes/        research notes: javashin 9008 gist, XDA "firehose without
-│   │                 authentication" thread, nplongx boot-partition recovery log
-│   └── reference/    ginkgo.pdf schematic + related images
-└── doogee-x5/        Doogee X5 — MTK partitions (preloader, lk, boot,
-                      recovery_otm1282_3lane.img), TWRP 9.0 archive,
-                      v15 readback map
+├── redmi-8/            Redmi Note 8 (ginkgo) — EDL wrapper, diagnostic GUIs,
+│   │                   patches, photos, schematics, and research notes
+│   ├── edl             wrapper script — the one command to run from this dir
+│   ├── edl_gui.py      desktop Tkinter GUI for read-only EDL diagnostics
+│   ├── edl_web.py      local web UI (http://127.0.0.1:18765) for the same flow
+│   ├── patches/        local Python 3 / polling fixes for bkerler/edl
+│   ├── photos/         board / testpoint / pinout evidence photos
+│   ├── notes/          research notes: javashin 9008 gist, XDA "firehose without
+│   │                   authentication" thread, nplongx boot-partition recovery log
+│   └── reference/      ginkgo.pdf schematic + related images
+├── redmi-note-6-pro/   Redmi Note 6 Pro (M1806E7TG / tulip) — water-damage triage,
+│   │                   redacted board & EDL/VBAT photos, SDM636 no-auth EDL wrapper
+│   ├── README.md       full diagnostic log, testpoint & multimeter notes
+│   ├── edl             wrapper reusing ../redmi-8/tools/edl with tulip_noauth.elf
+│   └── photos/         redacted board photo + annotated EDL/VBAT testpoint crop
+└── doogee-x5/          Doogee X5 — MTK partitions (preloader, lk, boot,
+                        recovery_otm1282_3lane.img), TWRP 9.0 archive,
+                        v15 readback map
 ```
 
 ### Excluded from git (kept locally only)
@@ -128,6 +133,15 @@ After cloning this repo, populate the gitignored ROM and `tools/` directories un
 The final cleanup removed the Wine/unlock stack (~7.4 G of wine prefix, crack
 loaders, UnlockTool/TFTUnlock installers), the ROM zip, SakuraEDL, and all
 flash/debug logs — only what re-flashing needs is kept.
+
+## Redmi Note 6 Pro (redmi-note-6-pro/)
+
+Water-damaged `M1806E7TG` (`tulip`, Snapdragon 636) triage: isolated a shorted
+LCD/display flex assembly (board boots/vibrates and enters EDL 9008 every time
+with the far-left display ribbon unplugged; full 32 GB eMMC `S0J97Y` reads
+cleanly via no-auth Firehose `printgpt`; `BN48` battery charges to `4.28 V`).
+See [android/redmi-note-6-pro/README.md](android/redmi-note-6-pro/README.md) for
+the full log, redacted board photos, EDL/VBAT testpoints, and wrapper usage.
 
 ## Doogee X5 (doogee-x5/)
 
