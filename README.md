@@ -136,10 +136,12 @@ flash/debug logs — only what re-flashing needs is kept.
 
 ## Redmi Note 6 Pro (redmi-note-6-pro/)
 
-Water-damaged `M1806E7TG` (`tulip`, Snapdragon 636) triage: isolated a shorted
-LCD/display flex assembly (board boots/vibrates and enters EDL 9008 every time
-with the far-left display ribbon unplugged; full 32 GB eMMC `S0J97Y` reads
-cleanly via no-auth Firehose `printgpt`; `BN48` battery charges to `4.28 V`).
+Water-damaged `M1806E7TG` (`tulip`, Snapdragon 636) forensic triage: confirmed
+**two** faults before buying parts — a shorted LCD/display flex (kills EDL 9008
+and vibration when plugged in) **plus** an early-boot halt on the mainboard
+(even headless with `BN48` at `4.28 V` and 32 GB eMMC `S0J97Y` healthy over
+no-auth Firehose, boot stops right after the early vibration and never reaches
+Fastboot, Recovery, or `/cache` since Oct 2019).
 See [android/redmi-note-6-pro/README.md](android/redmi-note-6-pro/README.md) for
 the full log, redacted board photos, EDL/VBAT testpoints, and wrapper usage.
 

@@ -19,13 +19,14 @@ The phone fell briefly into water years ago and would not power on, charge visib
 | **Unplugged** | Enumerates `05c6:9008` every time (`2/2`); full 32 GB GPT reads cleanly | Vibrates cleanly every time (`2/2`) |
 | **Plugged in** | Dead (`0/2`, zero USB activity) | Completely dead (zero vibration) |
 
-**Conclusion:** The water-damaged **LCD / display flex assembly** (far-left ribbon) has an internal short that pulls down a power rail whenever plugged into the mainboard. Everything else tested healthy:
-- Mainboard, Snapdragon 636, PMIC, charging sub-board, USB data lines ✅
-- `BN48` battery charged cleanly to **`4.28 V`** (measured both unplugged across `P+`/`P-` and plugged in at the mainboard `VBAT (+)` test pad) ✅
-- 32 GB eMMC (`S0J97Y`) and all partitions (`xbl`, `boot`, `recovery`, `system`, `vendor`, `userdata`, `persist`, `modemst1/2`, `frp`) read with **zero errors** via Firehose `printgpt` ✅ *(nothing wiped)*
-- Power button & haptic motor ✅
+**Conclusion:** Two separate water-damage faults were confirmed before spending money on parts:
+1. **Shorted LCD / display flex assembly** (far-left ribbon) — plugging it in pulls down a rail and kills even EDL 9008 and vibration.
+2. **Mainboard early-boot halt (beyond the display)** — even completely headless (display unplugged, `BN48` full at `4.28 V`, charging sub-board & USB working, 32 GB eMMC `S0J97Y` reading/writing cleanly at ~36 MB/s via no-auth Firehose):
+   - Decompiling the device's own `abl.bin` (`tulip-p-stable-build`) confirmed that `ABL` supports headless boot (`panel is not Exist` only disables the charger screen) and checks `misc` for `boot-recovery` (not `bootonce-bootloader`).
+   - Writing `boot-recovery` into `misc`, holding Power (single early XBL/PMIC vibration), and running a 25 s live `dmesg` watch on `Vol Down + Power` produced **zero USB events** (no Fastboot `18d1:d00d`, no Recovery, no MIUI).
+   - Dumping `/cache` (`ext4`) confirmed it was last mounted in **October 2019** (`V10.3.5.0 → V10.3.6.0.PEKMIXM` OTA) — Linux/Recovery never booted after the early vibration, and `boot-recovery` was never cleared from `misc` (restored back to clean `misc_orig.bin`).
 
-**Next hardware step:** Replace the **Redmi Note 6 Pro (`M1806E7TG` / `tulip`) LCD display + digitizer assembly** (ideally "with frame" for an easy swap; test by clipping the flex on before gluing). Store the phone with both the shorted display ribbon and `BN48` disconnected until the replacement screen arrives.
+**Verdict:** Not economically worth ordering a ~24 € replacement display, because a display alone will not make the mainboard finish booting (likely hidden corrosion/fault on the underside of the mainboard or under the EMI shields around `PM660`/`PM660L`/RAM). Store with `BN48` and display ribbon disconnected. Only worthwhile further attempt is a 0 € inspection + 99% IPA scrub of the mainboard underside / EMI-shielded PMIC area.
 
 ## Board Reference (EDL 9008 Testpoints & `VBAT` Measurement)
 
